@@ -361,8 +361,9 @@ function showFatalBanner(msg){
   b.innerHTML = msg;
   document.body.prepend(b);
 }
-if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY' || FIREBASE_CONFIG.databaseURL.includes('YOUR_PROJECT')){
-  showFatalBanner('⚠️ Firebase is not configured yet — paste your real firebaseConfig values near the top of the &lt;script&gt; tag. Nothing will sync between devices until you do.');
+const _dbUrl = FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL;
+if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY' || !_dbUrl || _dbUrl.includes('YOUR_PROJECT')){
+  showFatalBanner('⚠️ Firebase is not configured correctly — check that FIREBASE_CONFIG includes a real apiKey AND databaseURL near the top of the &lt;script&gt; tag. Nothing will sync between devices until both are set.');
 }
 // Surface permission-denied / connectivity errors instead of failing silently
 const connBadge = document.createElement('div');
