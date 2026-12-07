@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>UTIA ITS — Guess the Christmas Song</title>
+
+<!-- ======================================================================
+  SETUP INSTRUCTIONS (read me!)
+  ======================================================================
+  This game needs a tiny free backend so phones can register and "buzz"
+  with a fair, server-timed fastest-finger-first order. We use Firebase
+  Realtime Database (Google, free tier is plenty for an office game).
+
+  1. Go to https://console.firebase.google.com -> "Add project" (free).
+  2. In the project, click "Build > Realtime Database" -> Create Database
+     -> start in TEST MODE (fine for a one-day office game).
+  3. Click the gear icon > Project settings > scroll to "Your apps" >
+     click the "</>" (Web) icon > register app (nickname anything).
+  4. Copy the firebaseConfig object it gives you and paste it below,
+     replacing the placeholder FIREBASE_CONFIG object.
+  5. Host this HTML file anywhere (or just open it locally) and share the
+     link. Click "Host a Game" on the big laptop/projector screen.
+  6. Players scan the QR code with their phones to join instantly.
+  ====================================================================== -->
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+  :root{
+    --orange:#F77F00;
+    --orange-dark:#A34E00;
+    --charcoal:#333435;
+    --smokey:#58595B;
+    --bg1:#1f2021;
+    --bg2:#3a3b3c;
+    --cream:#FFF8F0;
+    --green:#1E8E3E;
+    --red:#C62828;
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    font-family:'Segoe UI',Arial,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--cream);
+  }
+  a{color:#FFD9A8;}
+  button{
+    font-family:inherit; cursor:pointer; border:none; border-radius:10px;
+    font-weight:700; transition:transform .1s ease, background .2s ease;
+  }
+  button:focus-visible, input:focus-visible{
+    outline:3px solid #FFD9A8; outline-offset:2px;
+  }
+  button:active{transform:scale(.97);}
+  button:disabled{opacity:.5; cursor:not-allowed; transform:none;}
+
+  .wrap{max-width:1100px; margin:0 auto; padding:1.2rem 1rem 2rem;}
+  header.top{
+    display:flex; align-items:center; justify-content:center; gap:.6rem;
+    padding:.9rem; text-align:center;
+  }
+  header.top h1{
+    font-size:clamp(1.3rem,3vw,2.2rem); margin:0; letter-spacing:.5px;
+  }
+  header.top .tag{color:var(--orange); font-weight:800;}
+  .subtitle{text-align:center; color:#d8d8d8; margin-top:-.4rem; margin-bottom:1rem; font-size:.95rem;}
+
+  .card{
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:16px; padding:1.4rem; margin-bottom:1.2rem;
+    box-shadow:0 6px 18px rgba(0,0,0,.25);
+  }
+  .center{text-align:center;}
+  .row{display:flex; gap:1rem; flex-wrap:wrap; justify-content:center;}
+
+  .btn-primary{
+    background:var(--orange); color:var(--charcoal);
+    padding:.9rem 1.6rem; font-size:1.05rem; border-radius:12px;
+  }
+  .btn-primary:hover{background:#ffb15c;}
+  .btn-secondary{
+    background:var(--smokey); color:var(--cream);
+    padding:.8rem 1.4rem; font-size:1rem; border-radius:12px;
+  }
+  .btn-secondary:hover{background:#767779;}
+  .btn-danger{background:var(--red); color:#fff; padding:.8rem 1.3rem; border-radius:12px;}
+  .btn-danger:hover{background:#e04343;}
+  .btn-green{background:var(--green); color:#fff; padding:.6rem 1.1rem; border-radius:10px;}
+  .btn-green:hover{background:#27a84a;}
+
+  input[type=text], input[type=number], input[type=file]{
+    font-size:1.05rem; padding:.7rem .9rem; border-radius:10px;
+    border:2px solid var(--smokey); background:#fff; color:var(--charcoal);
+    width:100%;
+  }
+  label{display:block; margin-bottom:.35rem; color:#eadfce; font-weight:600;}
+
+  /* ---------- Landing ---------- */
+  #landing .row button{min-width:220px;}
+
+  /* ---------- QR / room code ---------- */
+  #qrBox{background:#fff; padding:1rem; border-radius:14px; display:inline-block;}
+  .room-code{
+    font-size:clamp(2rem,6vw,3.2rem); letter-spacing:.3rem; font-weight:900;
+    color:var(--orange); text-shadow:0 2px 6px rgba(0,0,0,.4);
+  }
+
+  /* ---------- Host dashboard ---------- */
+  .host-grid{
+    display:grid; grid-template-columns:1.3fr 1fr; gap:1.2rem;
+  }
+  @media(max-width:860px){ .host-grid{grid-template-columns:1fr;} }
+
+  .buzz-state{
+    font-size:1.4rem; font-weight:800; text-align:center; padding:.7rem;
+    border-radius:12px; margin-bottom:1rem;
+  }
+  .state-locked{background:rgba(198,40,40,.25); color:#ffb3b3;}
+  .state-open{background:rgba(30,142,62,.25); color:#8CF2A4;}
+
+  .buzz-order-list{list-style:none; margin:0; padding:0;}
+  .buzz-order-list li{
+    display:flex; justify-content:space-between; align-items:center;
+    background:rgba(255,255,255,.08); border-radius:10px;
+    padding:.6rem .9rem; margin-bottom:.5rem; font-size:1.05rem;
+  }
+  .buzz-order-list li.first{
+    background:rgba(247,127,0,.3); border:2px solid var(--orange); font-weight:800;
+  }
+  .rank{display:inline-block; width:1.6rem; font-weight:900; color:var(--orange);}
+
+  .player-chip{
+    display:inline-flex; align-items:center; gap:.4rem;
+    background:rgba(255,255,255,.1); border-radius:999px;
+    padding:.35rem .8rem; margin:.2rem; font-size:.95rem;
+  }
+
+  table.leaderboard{width:100%; border-collapse:collapse;}
+  table.leaderboard th, table.leaderboard td{
+    padding:.55rem .6rem; text-align:left; border-bottom:1px solid rgba(255,255,255,.1);
+  }
+  table.leaderboard th{color:var(--orange); font-size:.85rem; text-transform:uppercase;}
+  table.leaderboard tr:first-child td{font-weight:800; color:#FFD9A8;}
+
+  /* ---------- Player view ---------- */
+  #playerView{display:flex; flex-direction:column; align-items:center; min-height:100vh; justify-content:center;}
+  .buzz-btn{
+    width:min(78vw,340px); height:min(78vw,340px);
+    border-radius:50%; background:var(--orange); color:var(--charcoal);
+    font-size:clamp(1.5rem,6vw,2.4rem); font-weight:900;
+    box-shadow:0 10px 30px rgba(0,0,0,.4);
+  }
+  .buzz-btn:disabled{background:var(--smokey); color:#ddd;}
+  .buzz-btn.buzzed{background:var(--green); color:#fff;}
+  .player-score{font-size:1.4rem; margin-top:1rem; color:#FFD9A8; font-weight:700;}
+  .waiting-msg{font-size:1.2rem; color:#d8d8d8; margin:1rem 0;}
+  .join-card{max-width:420px; width:92%;}
+
+  /* ---------- Round control / contender ---------- */
+  .round-label{font-size:1.1rem; color:#d8d8d8; margin-bottom:.6rem;}
+  .round-label strong{color:var(--orange);}
+  .contender-card{
+    background:rgba(247,127,0,.18); border:2px solid var(--orange);
+    border-radius:14px; padding:1.1rem; text-align:center; margin-bottom:1rem;
+  }
+  .contender-name{font-size:1.6rem; font-weight:900; color:#FFD9A8; margin:.2rem 0 .8rem;}
+  .contender-empty{color:#cfcfcf; font-style:italic;}
+  .decision-row{display:flex; gap:.8rem; justify-content:center; flex-wrap:wrap;}
+  .btn-correct{background:var(--green); color:#fff; padding:.8rem 1.4rem; font-size:1.05rem; border-radius:12px;}
+  .btn-correct:hover{background:#27a84a;}
+  .btn-wrong{background:var(--red); color:#fff; padding:.8rem 1.4rem; font-size:1.05rem; border-radius:12px;}
+  .btn-wrong:hover{background:#e04343;}
+
+  .queue-list{list-style:none; margin:0; padding:0;}
+  .queue-list li{
+    display:flex; justify-content:space-between; align-items:center;
+    background:rgba(255,255,255,.08); border-radius:10px;
+    padding:.5rem .8rem; margin-bottom:.4rem; font-size:.95rem;
+  }
+  .badge-wrong{background:var(--red); color:#fff; font-size:.7rem; font-weight:800; padding:.15rem .5rem; border-radius:999px;}
+  .badge-correct{background:var(--green); color:#fff; font-size:.7rem; font-weight:800; padding:.15rem .5rem; border-radius:999px;}
+  .badge-waiting{background:var(--smokey); color:#fff; font-size:.7rem; font-weight:800; padding:.15rem .5rem; border-radius:999px;}
+
+  /* ---------- Top 3 podium ---------- */
+  .podium{display:flex; align-items:flex-end; justify-content:center; gap:.8rem; margin-top:.6rem;}
+  .podium-spot{
+    flex:1 1 0; max-width:140px; text-align:center; border-radius:12px 12px 0 0;
+    padding:.8rem .5rem; color:var(--charcoal); font-weight:800;
+  }
+  .podium-spot .pname{font-size:.95rem; color:var(--charcoal); margin-bottom:.2rem; word-break:break-word;}
+  .podium-spot .pscore{font-size:1.3rem;}
+  .podium-spot.gold{background:#FFD24C; height:150px;}
+  .podium-spot.silver{background:#D9DADB; height:120px;}
+  .podium-spot.bronze{background:#E3A063; height:95px;}
+  .podium-empty{color:#cfcfcf; font-style:italic; text-align:center;}
+
+  .sr-only{
+    position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+    overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+  }
+  .hidden{display:none !important;}
+  footer{text-align:center; color:#9d9d9d; font-size:.8rem; padding:1rem;}
+</style>
+</head>
+<body>
+
+<div id="statusLive" class="sr-only" role="status" aria-live="polite"></div>
+
+<!-- ============================= LANDING ============================= -->
+<div id="landing" class="wrap">
+  <header class="top"><h1>UTIA <span class="tag">ITS</span> &nbsp;🎄 Guess the Christmas Song</h1></header>
+  <p class="subtitle center">A fastest-finger-first buzzer game for the office party</p>
+
+  <div class="card center">
+    <p>First time? Paste your Firebase config into the script near the top of this file (see comment block), then choose a role below.</p>
+    <div class="row" style="margin-top:1rem;">
+      <button class="btn-primary" onclick="startHost()">🖥️ Host a Game (Projector / Laptop)</button>
+      <button class="btn-secondary" onclick="showJoinForm()">📱 Join a Game (Player)</button>
+    </div>
+  </div>
+
+  <div id="manualJoin" class="card hidden" style="max-width:420px; margin:0 auto;">
+    <label for="manualRoom">Room Code</label>
+    <input type="text" id="manualRoom" maxlength="4" placeholder="e.g. 7QXT" style="text-transform:uppercase;">
+    <div class="row" style="margin-top:.8rem;">
+      <button class="btn-primary" onclick="goJoinWithCode()">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================= HOST VIEW ============================= -->
+<div id="hostView" class="wrap hidden">
+  <header class="top"><h1>UTIA <span class="tag">ITS</span> &nbsp;🎄 Christmas Song Buzzer — Host</h1></header>
+
+  <div id="hostLobby" class="card center">
+    <p>Share this with players to join on their phones:</p>
+    <div id="qrBox"></div>
+    <p class="room-code" id="roomCodeDisplay"></p>
+    <p id="joinUrlDisplay" style="word-break:break-all;"></p>
+    <h3 style="margin-top:1.5rem;">Players Joined (<span id="playerCountLobby">0</span>)</h3>
+    <div id="lobbyPlayerList"></div>
+    <div class="row" style="margin-top:1.2rem;">
+      <button class="btn-primary" onclick="beginGame()">▶️ Start Game</button>
+    </div>
+  </div>
+
+  <div id="hostDashboard" class="hidden">
+    <div class="host-grid">
+      <div>
+        <div class="card">
+          <h3>🎵 Round Control</h3>
+          <p class="round-label">Song <strong id="roundNumLabel">1</strong> — play the track on your other device, then open buzzers when ready.</p>
+          <div id="buzzStateLabel" class="buzz-state state-locked">🔒 Buzzers Locked</div>
+          <div class="row">
+            <button class="btn-primary" id="openBuzzBtn" onclick="openBuzzers()">🔓 Open Buzzers (song is playing)</button>
+            <button class="btn-danger" onclick="nextRound()">⏭ Next Song</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🙋 Current Contender</h3>
+          <div id="contenderCard" class="contender-card hidden">
+            <p style="margin:0; color:#eadfce;">First to buzz in — ask them the song name:</p>
+            <p class="contender-name" id="contenderName">—</p>
+            <div class="decision-row">
+              <button class="btn-correct" onclick="judgeAnswer(true)">✔ Correct (+1 pt)</button>
+              <button class="btn-wrong" onclick="judgeAnswer(false)">✘ Wrong (next buzzer)</button>
+            </div>
+          </div>
+          <p id="contenderEmpty" class="contender-empty">No one has buzzed in yet this round.</p>
+          <h4 style="margin-top:1.2rem;">Buzz-in Queue</h4>
+          <ol class="queue-list" id="buzzOrderList"><li style="opacity:.6;">No buzzes yet</li></ol>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h3>🥇 Top 3</h3>
+          <div id="podiumBox" class="podium-empty">No points scored yet</div>
+        </div>
+        <div class="card">
+          <h3>🏆 Full Leaderboard</h3>
+          <table class="leaderboard">
+            <thead><tr><th>#</th><th>Player</th><th>Score</th><th></th></tr></thead>
+            <tbody id="leaderboardBody"></tbody>
+          </table>
+        </div>
+        <div class="card center">
+          <button class="btn-danger" onclick="endGame()">🏁 End Game &amp; Show Winner</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="hostWinner" class="card center hidden">
+    <h2>🎉 We have a winner! 🎉</h2>
+    <p class="room-code" id="winnerName"></p>
+    <p id="winnerScore" style="font-size:1.3rem;"></p>
+    <table class="leaderboard" style="max-width:420px; margin:1rem auto;">
+      <thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead>
+      <tbody id="finalLeaderboardBody"></tbody>
+    </table>
+    <button class="btn-secondary" onclick="location.reload()">New Game</button>
+  </div>
+</div>
+
+<!-- ============================= PLAYER VIEW ============================= -->
+<div id="playerView" class="wrap hidden">
+  <div id="joinCard" class="card join-card">
+    <h2 class="center">🎄 Join the Game</h2>
+    <p class="center">Room: <strong id="joinRoomLabel"></strong></p>
+    <label for="playerName">Your Name</label>
+    <input type="text" id="playerName" maxlength="20" placeholder="e.g. Vishal M.">
+    <div class="row" style="margin-top:1rem;">
+      <button class="btn-primary" onclick="registerPlayer()">Join Game</button>
+    </div>
+  </div>
+
+  <div id="playerWaiting" class="card center hidden">
+    <h2>You're in, <span id="playerNameLabel"></span>! 🎉</h2>
+    <p class="waiting-msg" id="playerStatusMsg">Waiting for host to start the game...</p>
+    <button class="buzz-btn" id="buzzBtn" onclick="pressBuzz()" disabled aria-label="Buzz in">WAIT</button>
+    <p class="player-score">Your Score: <span id="myScore">0</span></p>
+  </div>
+
+  <div id="playerFinal" class="card center hidden">
+    <h2>🏁 Game Over</h2>
+    <p id="playerFinalMsg" style="font-size:1.2rem;"></p>
+  </div>
+</div>
+
+<footer>UTIA ITS &middot; Guess the Christmas Song &middot; Built for the office holiday party 🎅</footer>
+
+<script>
+/* ======================================================================
+   PASTE YOUR FIREBASE CONFIG HERE (see instructions at top of file)
+   ====================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyARDfztIuJkf53KnUHnG3QzvjBKUs3OVQ0",
+  authDomain: "utia-guess-the-song-game.firebaseapp.com",
+  projectId: "utia-guess-the-song-game",
+  storageBucket: "utia-guess-the-song-game.firebasestorage.app",
+  messagingSenderId: "613427602059",
+  appId: "1:613427602059:web:5b6e2335b2d77bd3806a8e",
+  measurementId: "G-JJ86FRX16L"
+};
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const db = firebase.database();
+
+/* ---------------- shared helpers ---------------- */
+const qs = new URLSearchParams(location.search);
+let ROOM = qs.get('room');
+let ROLE = qs.get('view'); // 'player' or null (host picks via buttons)
+let myPlayerId = localStorage.getItem('xmas_player_id_' + ROOM) || null;
+let currentRound = 0;
+
+function announce(msg){ document.getElementById('statusLive').textContent = msg; }
+function genRoomCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code=''; for(let i=0;i<4;i++) code+=chars[Math.floor(Math.random()*chars.length)];
+  return code;
+}
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+
+/* ================= LANDING ACTIONS ================= */
+function showJoinForm(){ show('manualJoin'); }
+function goJoinWithCode(){
+  const code = document.getElementById('manualRoom').value.trim().toUpperCase();
+  if(!code){ alert('Enter a room code'); return; }
+  location.href = location.pathname + '?view=player&room=' + code;
+}
+
+function startHost(){
+  if(location.protocol === 'file:'){
+    alert('⚠️ This page is open as a local file (file:///...), so the QR code/link ' +
+      'would only work on THIS computer — phones can\'t reach it.\n\n' +
+      'Host this HTML file on a real web address first, e.g.:\n' +
+      '• Drag it into https://app.netlify.com/drop (free, instant link)\n' +
+      '• Or upload it to your UTK/UTIA web space\n\n' +
+      'Then open that live link and click "Host a Game" again.');
+    return;
+  }
+  ROOM = genRoomCode();
+  db.ref('games/' + ROOM).set({
+    status: 'lobby', round: 0, buzzOpen: false, createdAt: Date.now()
+  });
+  hide('landing'); show('hostView');
+  document.getElementById('roomCodeDisplay').textContent = ROOM;
+  const joinUrl = location.origin + location.pathname + '?view=player&room=' + ROOM;
+  document.getElementById('joinUrlDisplay').innerHTML = '<a href="'+joinUrl+'">'+joinUrl+'</a>';
+  new QRCode(document.getElementById('qrBox'), { text: joinUrl, width: 220, height: 220 });
+  listenLobby();
+  listenLeaderboard();
+  listenBuzzes();
+}
+
+/* ================= HOST: LOBBY ================= */
+function listenLobby(){
+  db.ref('games/' + ROOM + '/players').on('value', snap => {
+    const players = snap.val() || {};
+    const names = Object.values(players).map(p => p.name);
+    document.getElementById('playerCountLobby').textContent = names.length;
+    document.getElementById('lobbyPlayerList').innerHTML =
+      names.map(n => `<span class="player-chip">🙋 ${escapeHtml(n)}</span>`).join('') || '<em>Waiting for players...</em>';
+  });
+}
+
+function beginGame(){
+  db.ref('games/' + ROOM).update({ status: 'playing' });
+  hide('hostLobby'); show('hostDashboard');
+}
+
+/* ================= HOST: BUZZERS ================= */
+let currentQueue = []; // sorted list of {pid,name,serverTime} not yet disqualified, for this round
+let awardLock = false; // prevents double-click race while writing to DB
+
+function openBuzzers(){
+  currentRound += 1;
+  db.ref('games/' + ROOM).update({ buzzOpen: true, round: currentRound });
+  db.ref('games/' + ROOM + '/buzzes/' + currentRound).remove();
+  document.getElementById('roundNumLabel').textContent = currentRound;
+  document.getElementById('buzzStateLabel').textContent = '🔓 Buzzers Open — Go!';
+  document.getElementById('buzzStateLabel').className = 'buzz-state state-open';
+  document.getElementById('buzzOrderList').innerHTML = '<li style="opacity:.6;">No buzzes yet</li>';
+  showContender(null);
+}
+function lockBuzzers(){
+  db.ref('games/' + ROOM).update({ buzzOpen: false });
+  document.getElementById('buzzStateLabel').textContent = '🔒 Buzzers Locked';
+  document.getElementById('buzzStateLabel').className = 'buzz-state state-locked';
+}
+function nextRound(){
+  lockBuzzers();
+  document.getElementById('buzzOrderList').innerHTML = '<li style="opacity:.6;">No buzzes yet</li>';
+  showContender(null);
+}
+
+function listenBuzzes(){
+  db.ref('games/' + ROOM + '/round').on('value', snap => { currentRound = snap.val() || 0; });
+  db.ref('games/' + ROOM + '/buzzes').on('value', snap => {
+    const all = snap.val() || {};
+    const roundBuzzes = all[currentRound] || {};
+    renderBuzzOrder(roundBuzzes);
+  });
+}
+
+function renderBuzzOrder(roundBuzzes){
+  const entries = Object.entries(roundBuzzes)
+    .map(([pid, b]) => ({ pid, ...b }))
+    .sort((a,b) => a.serverTime - b.serverTime);
+  currentQueue = entries.filter(e => !e.wrong);
+  const list = document.getElementById('buzzOrderList');
+  if(entries.length === 0){
+    list.innerHTML = '<li style="opacity:.6;">No buzzes yet</li>';
+    showContender(null);
+    return;
+  }
+  list.innerHTML = entries.map((e,i) => {
+    let badge = '<span class="badge-waiting">waiting</span>';
+    if(e.wrong) badge = '<span class="badge-wrong">wrong</span>';
+    else if(e.awarded) badge = '<span class="badge-correct">correct ✔</span>';
+    return `<li><span><span class="rank">${i+1}</span> ${escapeHtml(e.name)}</span> ${badge}</li>`;
+  }).join('');
+  // the current contender is the earliest buzz that is neither marked wrong nor already awarded
+  const active = currentQueue.find(e => !e.awarded);
+  showContender(active || null);
+}
+
+function showContender(entry){
+  const card = document.getElementById('contenderCard');
+  const empty = document.getElementById('contenderEmpty');
+  if(!entry){
+    card.classList.add('hidden');
+    empty.classList.remove('hidden');
+    return;
+  }
+  empty.classList.add('hidden');
+  card.classList.remove('hidden');
+  card.dataset.pid = entry.pid;
+  document.getElementById('contenderName').textContent = entry.name;
+}
+
+function judgeAnswer(isCorrect){
+  const card = document.getElementById('contenderCard');
+  const pid = card.dataset.pid;
+  if(!pid || awardLock) return;
+  awardLock = true;
+  const buzzRef = db.ref('games/' + ROOM + '/buzzes/' + currentRound + '/' + pid);
+  if(isCorrect){
+    db.ref('games/' + ROOM + '/players/' + pid + '/score').transaction(s => (s||0) + 1)
+      .then(() => buzzRef.update({ awarded: true }))
+      .then(() => { lockBuzzers(); awardLock = false; });
+  } else {
+    buzzRef.update({ wrong: true }).then(() => { awardLock = false; });
+    // buzzers stay open automatically — next person in queue becomes contender via renderBuzzOrder
+  }
+}
+
+/* ================= HOST: LEADERBOARD & TOP 3 ================= */
+function listenLeaderboard(){
+  db.ref('games/' + ROOM + '/players').on('value', snap => {
+    const players = snap.val() || {};
+    const rows = Object.entries(players)
+      .map(([pid,p]) => ({pid, name:p.name, score:p.score||0}))
+      .sort((a,b) => b.score - a.score);
+    document.getElementById('leaderboardBody').innerHTML = rows.map((p,i) => `
+      <tr><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${p.score}</td>
+      <td><button class="btn-secondary" style="padding:.3rem .6rem; font-size:.8rem;" onclick="awardPoint('${p.pid}')">+1</button></td></tr>
+    `).join('');
+    renderPodium(rows);
+  });
+}
+
+function awardPoint(pid){
+  db.ref('games/' + ROOM + '/players/' + pid + '/score').transaction(s => (s||0) + 1);
+}
+
+function renderPodium(rows){
+  const box = document.getElementById('podiumBox');
+  const top3 = rows.filter(r => r.score > 0).slice(0, 3);
+  if(top3.length === 0){
+    box.className = 'podium-empty';
+    box.textContent = 'No points scored yet';
+    return;
+  }
+  box.className = 'podium';
+  const order = [top3[1], top3[0], top3[2]]; // silver, gold, bronze visual order
+  const classes = ['silver','gold','bronze'];
+  const medals = ['🥈','🥇','🥉'];
+  box.innerHTML = order.map((p, idx) => {
+    if(!p) return '<div class="podium-spot" style="visibility:hidden;"></div>';
+    return `<div class="podium-spot ${classes[idx]}">
+      <div style="font-size:1.4rem;">${medals[idx]}</div>
+      <div class="pname">${escapeHtml(p.name)}</div>
+      <div class="pscore">${p.score} pt${p.score===1?'':'s'}</div>
+    </div>`;
+  }).join('');
+}
+
+function endGame(){
+  db.ref('games/' + ROOM + '/players').once('value').then(snap => {
+    const players = snap.val() || {};
+    const rows = Object.entries(players)
+      .map(([pid,p]) => ({name:p.name, score:p.score||0}))
+      .sort((a,b) => b.score - a.score);
+    db.ref('games/' + ROOM).update({ status: 'ended' });
+    hide('hostDashboard');
+    show('hostWinner');
+    if(rows.length){
+      document.getElementById('winnerName').textContent = '🏆 ' + rows[0].name;
+      document.getElementById('winnerScore').textContent = rows[0].score + ' point' + (rows[0].score===1?'':'s');
+    }
+    document.getElementById('finalLeaderboardBody').innerHTML = rows.map((p,i) => `
+      <tr><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${p.score}</td></tr>
+    `).join('');
+  });
+}
+
+/* ================= PLAYER VIEW ================= */
+function initPlayerView(){
+  hide('landing'); show('playerView');
+  document.getElementById('joinRoomLabel').textContent = ROOM;
+
+  db.ref('games/' + ROOM).once('value').then(snap => {
+    if(!snap.exists()){
+      document.getElementById('joinCard').innerHTML = '<h2 class="center">⚠️ Game not found</h2><p class="center">Check the room code with your host.</p>';
+    }
+  });
+
+  // If already registered on this device, skip straight to waiting/buzz screen
+  if(myPlayerId){
+    db.ref('games/' + ROOM + '/players/' + myPlayerId).once('value').then(snap => {
+      if(snap.exists()){
+        hide('joinCard'); show('playerWaiting');
+        document.getElementById('playerNameLabel').textContent = snap.val().name;
+        watchGameAsPlayer();
+      }
+    });
+  }
+}
+
+function registerPlayer(){
+  const name = document.getElementById('playerName').value.trim();
+  if(!name){ alert('Enter your name'); return; }
+  const ref = db.ref('games/' + ROOM + '/players').push();
+  myPlayerId = ref.key;
+  localStorage.setItem('xmas_player_id_' + ROOM, myPlayerId);
+  ref.set({ name, score: 0, joinedAt: Date.now() });
+  hide('joinCard'); show('playerWaiting');
+  document.getElementById('playerNameLabel').textContent = name;
+  watchGameAsPlayer();
+}
+
+function watchGameAsPlayer(){
+  db.ref('games/' + ROOM).on('value', snap => {
+    const g = snap.val();
+    if(!g) return;
+    currentRound = g.round || 0;
+    const buzzBtn = document.getElementById('buzzBtn');
+
+    if(g.status === 'ended'){
+      hide('playerWaiting'); show('playerFinal');
+      db.ref('games/' + ROOM + '/players/' + myPlayerId).once('value').then(s => {
+        document.getElementById('playerFinalMsg').textContent =
+          'Final score: ' + (s.val().score||0) + ' point(s). Thanks for playing! 🎄';
+      });
+      return;
+    }
+
+    if(g.status === 'lobby'){
+      document.getElementById('playerStatusMsg').textContent = 'Waiting for host to start the game...';
+      buzzBtn.disabled = true; buzzBtn.textContent = 'WAIT';
+      return;
+    }
+
+    if(g.buzzOpen){
+      document.getElementById('playerStatusMsg').textContent = '🎵 Listen... then BUZZ IN!';
+      checkIfAlreadyBuzzed(g);
+    } else {
+      document.getElementById('playerStatusMsg').textContent = 'Get ready for the next song...';
+      buzzBtn.disabled = true; buzzBtn.classList.remove('buzzed'); buzzBtn.textContent = 'WAIT';
+    }
+  });
+
+  db.ref('games/' + ROOM + '/players/' + myPlayerId + '/score').on('value', snap => {
+    document.getElementById('myScore').textContent = snap.val() || 0;
+  });
+}
+
+function checkIfAlreadyBuzzed(g){
+  const buzzBtn = document.getElementById('buzzBtn');
+  db.ref('games/' + ROOM + '/buzzes/' + currentRound + '/' + myPlayerId).once('value').then(snap => {
+    if(snap.exists()){
+      buzzBtn.disabled = true; buzzBtn.classList.add('buzzed'); buzzBtn.textContent = 'BUZZED!';
+    } else {
+      buzzBtn.disabled = false; buzzBtn.classList.remove('buzzed'); buzzBtn.textContent = 'BUZZ!';
+    }
+  });
+}
+
+function pressBuzz(){
+  const buzzBtn = document.getElementById('buzzBtn');
+  buzzBtn.disabled = true; buzzBtn.classList.add('buzzed'); buzzBtn.textContent = 'BUZZED!';
+  announce('You buzzed in!');
+  db.ref('games/' + ROOM + '/players/' + myPlayerId + '/name').once('value').then(snap => {
+    db.ref('games/' + ROOM + '/buzzes/' + currentRound + '/' + myPlayerId).set({
+      name: snap.val(),
+      serverTime: firebase.database.ServerValue.TIMESTAMP
+    });
+  });
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+/* ================= BOOT ================= */
+if(ROLE === 'player' && ROOM){
+  initPlayerView();
+}
+</script>
+</body>
+</html>
