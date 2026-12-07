@@ -326,6 +326,13 @@
     <p class="waiting-msg" id="playerStatusMsg">Waiting for host to start the game...</p>
     <button class="buzz-btn" id="buzzBtn" onclick="pressBuzz()" disabled aria-label="Buzz in">WAIT</button>
     <p class="player-score">Your Score: <span id="myScore">0</span></p>
+    <div style="margin-top:1.2rem; text-align:left;">
+      <h3 class="center" style="margin-bottom:.6rem;">🏆 Leaderboard</h3>
+      <table class="leaderboard">
+        <thead><tr><th>#</th><th>Player</th><th>Score</th></tr></thead>
+        <tbody id="playerLeaderboardBody"></tbody>
+      </table>
+    </div>
   </div>
 
   <div id="playerFinal" class="card center hidden">
@@ -343,11 +350,11 @@
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyARDfztIuJkf53KnUHnG3QzvjBKUs3OVQ0",
   authDomain: "utia-guess-the-song-game.firebaseapp.com",
+  databaseURL: "https://utia-guess-the-song-game-default-rtdb.firebaseio.com",
   projectId: "utia-guess-the-song-game",
   storageBucket: "utia-guess-the-song-game.firebasestorage.app",
   messagingSenderId: "613427602059",
-  appId: "1:613427602059:web:5b6e2335b2d77bd3806a8e",
-  measurementId: "G-JJ86FRX16L"
+  appId: "1:613427602059:web:5b6e2335b2d77bd3806a8e"
 };
 
 firebase.initializeApp(FIREBASE_CONFIG);
@@ -362,9 +369,9 @@ function showFatalBanner(msg){
   document.body.prepend(b);
 }
 const _dbUrl = FIREBASE_CONFIG && FIREBASE_CONFIG.databaseURL;
-if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY' || !_dbUrl || _dbUrl.includes('YOUR_PROJECT')){
-  showFatalBanner('⚠️ Firebase is not configured correctly — check that FIREBASE_CONFIG includes a real apiKey AND databaseURL near the top of the &lt;script&gt; tag. Nothing will sync between devices until both are set.');
-}
+// if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY' || !_dbUrl || _dbUrl.includes('YOUR_PROJECT')){
+//   showFatalBanner('⚠️ Firebase is not configured correctly — check that FIREBASE_CONFIG includes a real apiKey AND databaseURL near the top of the &lt;script&gt; tag. Nothing will sync between devices until both are set.');
+// }
 // Surface permission-denied / connectivity errors instead of failing silently
 const connBadge = document.createElement('div');
 connBadge.id = 'connBadge';
@@ -454,13 +461,13 @@ let currentQueue = []; // sorted list of {pid,name,serverTime} not yet disqualif
 let awardLock = false; // prevents double-click race while writing to DB
 
 function openBuzzers(){
-  currentRound += 1;
+  // Re-opens buzzers for the CURRENT song (e.g. after a wrong answer, or first open this round).
+  // Round number only advances via nextRound() / "Next Song".
+  if(currentRound === 0) currentRound = 1; // first song of the game
   db.ref('games/' + ROOM).update({ buzzOpen: true, round: currentRound });
-  db.ref('games/' + ROOM + '/buzzes/' + currentRound).remove();
   document.getElementById('roundNumLabel').textContent = currentRound;
   document.getElementById('buzzStateLabel').textContent = '🔓 Buzzers Open — Go!';
   document.getElementById('buzzStateLabel').className = 'buzz-state state-open';
-  document.getElementById('buzzOrderList').innerHTML = '<li style="opacity:.6;">No buzzes yet</li>';
   showContender(null);
 }
 function lockBuzzers(){
@@ -469,7 +476,11 @@ function lockBuzzers(){
   document.getElementById('buzzStateLabel').className = 'buzz-state state-locked';
 }
 function nextRound(){
+  currentRound += 1;
   lockBuzzers();
+  db.ref('games/' + ROOM).update({ round: currentRound });
+  db.ref('games/' + ROOM + '/buzzes/' + currentRound).remove();
+  document.getElementById('roundNumLabel').textContent = currentRound;
   document.getElementById('buzzOrderList').innerHTML = '<li style="opacity:.6;">No buzzes yet</li>';
   showContender(null);
 }
@@ -530,8 +541,17 @@ function judgeAnswer(isCorrect){
       .then(() => buzzRef.update({ awarded: true }))
       .then(() => { lockBuzzers(); awardLock = false; });
   } else {
-    buzzRef.update({ wrong: true }).then(() => { awardLock = false; });
-    // buzzers stay open automatically — next person in queue becomes contender via renderBuzzOrder
+    // Wrong answer: clear ALL buzzes for this round so the buzzer re-opens for everyone
+    // (including other players who hadn't buzzed yet), not just the next person in line.
+    db.ref('games/' + ROOM + '/buzzes/' + currentRound).remove()
+      .then(() => db.ref('games/' + ROOM).update({ buzzOpen: true }))
+      .then(() => {
+        document.getElementById('buzzStateLabel').textContent = '🔓 Buzzers Open — Go!';
+        document.getElementById('buzzStateLabel').className = 'buzz-state state-open';
+        document.getElementById('buzzOrderList').innerHTML = '<li style="opacity:.6;">No buzzes yet</li>';
+        showContender(null);
+        awardLock = false;
+      });
   }
 }
 
@@ -667,6 +687,16 @@ function watchGameAsPlayer(){
   db.ref('games/' + ROOM + '/players/' + myPlayerId + '/score').on('value', snap => {
     document.getElementById('myScore').textContent = snap.val() || 0;
   }, dbError('watching score (player)'));
+
+  db.ref('games/' + ROOM + '/players').on('value', snap => {
+    const players = snap.val() || {};
+    const rows = Object.entries(players)
+      .map(([pid,p]) => ({pid, name:p.name, score:p.score||0}))
+      .sort((a,b) => b.score - a.score);
+    document.getElementById('playerLeaderboardBody').innerHTML = rows.map((p,i) => `
+      <tr${p.pid===myPlayerId ? ' style="color:#FFD9A8;font-weight:800;"' : ''}><td>${i+1}</td><td>${escapeHtml(p.name)}${p.pid===myPlayerId ? ' (you)' : ''}</td><td>${p.score}</td></tr>
+    `).join('');
+  }, dbError('watching leaderboard (player)'));
 }
 
 function checkIfAlreadyBuzzed(g){
