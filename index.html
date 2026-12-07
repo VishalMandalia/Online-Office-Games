@@ -1,3 +1,358 @@
+Skip to main content
+AI Hub is provided for University of Tennessee business, coursework, and research purposes only.
+
+AIHub - Homepage
+ONEchat
+create a Online Number bingo generator tool for office part …, Query 1create a Online Number bingo generator tool for office part with UTIA ITS theme. A websiet where it draws Number and shows the numbers which are already drawn.
+December 7, 2026 at 10:32 AM
+
+ONEchat, Response 1
+ONEchat
+I built a self-contained single-page Bingo number generator styled in UTIA orange/smokey-gray colors. You can download the HTML file and open it directly in a browser, or host it on any internal site.
+
+Features:
+
+Draw Number button pulls a random, non-repeating number (1–75) and animates it in a bingo ball, labeled B/I/N/G/O by range.
+Called Numbers Board — a full 5×15 grid that highlights each number in orange as it's drawn, so everyone can see the full history at a glance.
+Recently Drawn chip list (last 20 calls) for quick reference.
+Undo Last — fixes a misclick or accidental draw.
+Reset Game — clears everything to start a new round (with a confirm prompt).
+Responsive layout, works fine projected on a screen or on individual laptops/phones.
+If you want, I can add sound effects on each draw, a "shareable screen" mode for a projector, or a print-ready bingo card generator for staff to play along.
+
+UTIA ITS Office Bingo Number Generator
+v1
+HTML/JavaScript
+
+December 7, 2026 at 10:32 AM
+Fix the UI make sure No white on Orange and its accessisble, Query 2Fix the UI make sure No white on Orange and its accessisble
+December 7, 2026 at 10:36 AM
+
+ONEchat, Response 2
+ONEchat
+I'll fix all white-text-on-orange instances and tighten contrast ratios to meet WCAG AA, plus add a few accessibility improvements (focus outlines, live region for screen readers). Now fixing the board title, column headers, cell "drawn" state, and history chips (also orange-on-white and white-on-orange issues). Now let me add an aria-live region so the drawn number announces for screen readers, and double-check .col-header (white on smokey gray is fine, that passes AA) and undoBtn/resetBtn colors remain okay. All contrast-failing white-on-orange combos are fixed and screen-reader support is improved.
+
+What changed:
+
+Ball, drawn cells, letter tag, board title, history header — swapped white text on orange for dark charcoal (#333435) on orange, or a darker orange (#A34E00) on white — both pass WCAG AA (4.5:1+).
+Draw button — orange background with dark text instead of white text; hover state flips to dark-gray background with white text (still compliant).
+Header accent "ITS" — changed from pure orange to a lighter gold tint so it reads clearly against the dark gradient background.
+Added visible focus outlines for keyboard navigation and an aria-live/role="status" region so screen readers announce each newly drawn number.
+Removed the flat orange band from the page background gradient (it was creating additional low-contrast zones) and kept the clean gray gradient instead.
+The number board, history chips, and buttons that use gray or white backgrounds (not orange) were already compliant and left as-is.
+
+UTIA ITS Office Bingo Number Generator
+v2
+HTML/JavaScript
+
+December 7, 2026 at 10:36 AM
+the number go beyond the screen height. It shoul be visisble…, Query 3the number go beyond the screen height. It shoul be visisble in VH
+December 7, 2026 at 10:44 AM
+
+ONEchat, Response 3
+ONEchat
+Let me view the current layout structure to fix the sizing with viewport units.
+
+Now update the main layout to use flexible height, the panels to not overflow, and scale the ball/grid using viewport units. Now update the board panel, grid, and history list to fit within the remaining height without overflow.
+
+Finally, make the footer compact and add a small-screen fallback so the layout stacks (with scroll) on very short/narrow viewports instead of squashing unreadably. Fixed — the page now fits entirely within one viewport height on desktop/tablet, with no scrolling needed to see all 75 numbers.
+
+What changed:
+
+Body is locked to 100vh with internal flex layout, so the header, both panels, and footer always fit the screen together.
+The bingo ball, headings, and grid cells now scale with vh-based clamp() sizing instead of fixed pixels, so everything shrinks or grows to match available vertical space.
+The 5×15 number grid uses a flexible row-track (1fr rows) that stretches to fill the panel height rather than growing past it.
+"Recently Drawn" chips scroll internally within their own small area instead of pushing the page taller.
+On narrow/short mobile screens (≤700px), it gracefully switches to a scrollable stacked layout instead, since cramming a full 75-number grid into a tiny phone screen without any scroll isn't usable.
+This is saved as version 3 of the artifact — download and test it on your target display (projector/TV or laptop) to confirm it fits well.
+
+UTIA ITS Office Bingo Number Generator
+v3
+HTML/JavaScript
+
+December 7, 2026 at 10:44 AM
+Now , Query 4Now
+December 7, 2026 at 11:03 AM
+
+ONEchat, Response 4
+ONEchat
+It looks like your message got cut off — could you tell me what you'd like me to do next with the bingo tool?
+
+
+December 7, 2026 at 11:03 AM
+Now Similary I want to generate Guyess the Chrismass song sa…, Query 5Now Similary I want to generate Guyess the Chrismass song same. where we play the song for lets say 10 sec and the one to guess it gets the point and then at the end the highest point is a winner. It would be great if people can register themselft online using QR code and then we gat the fastest fingir first kind a game.
+December 7, 2026 at 11:12 AM
+
+ONEchat, Response 5
+ONEchat
+This needs real-time sync across phones (registration, buzz-in racing, live scores), so unlike the bingo tool this can't be 100% self-contained — it needs a free lightweight backend. I'll build it on Firebase Realtime Database (free tier, 5-minute setup, no coding needed from you beyond pasting a config snippet) so buzzes are timestamped server-side for a fair "fastest finger." Built it as a new artifact (separate from the bingo tool) called "UTIA ITS — Guess the Christmas Song (Buzzer Game)."
+
+How it works:
+
+Host screen (projector/laptop): click "Host a Game" → generates a 4‑letter room code + QR code automatically. Upload an MP3/clip of each song, set the clip length (default 10 sec), hit Play — it auto-stops after that duration.
+Players: scan the QR code on their phones → type their name → join instantly. They see a big orange BUZZ! button that's disabled until the host opens buzzers.
+Fastest-finger-first: when the host opens buzzers, the button activates for everyone at once. Each buzz is timestamped by the server (Firebase), not the phone, so it's fair even with network/device lag. The host dashboard shows a live ranked list of who buzzed first → awards the point to whoever's on top with one click.
+Leaderboard updates live for the host; "Next Song" resets buzzers for the next round.
+End Game reveals the winner and final standings on the projector; each player's phone also shows their final score.
+One setup step required (free, ~5 min): this needs a tiny real-time backend so buzzes sync across phones — I used Firebase Realtime Database (Google's free tier). Instructions are in a comment block at the top of the file: create a free Firebase project, enable Realtime Database in test mode, copy the config snippet it gives you, and paste it into the FIREBASE_CONFIG object near the top of the script. Everything else works out of the box.
+
+Want me to also add a sound-effect "buzzer noise" on each buzz-in, or a preloaded list of classic Christmas song clips/answers so you're not manually uploading each MP3 during the party?
+
+UTIA ITS — Guess the Christmas Song (Buzzer Game)
+v1
+HTML/JavaScript
+
+December 7, 2026 at 11:12 AM
+file:///C:/Users/vmandali/Downloads/utia-christmas-buzzer.ht…, Query 6file:///C:/Users/vmandali/Downloads/utia-christmas-buzzer.html?view=player&room=GVTS
+
+This is the link i am getting
+December 7, 2026 at 11:25 AM
+
+ONEchat, Response 6
+ONEchat
+That link is the problem — it's a file:///C:/Users/... path, which only exists on your computer. When your phone scans that QR code, it's trying to reach a file sitting on your laptop's hard drive, which is impossible over WiFi/cellular. The game needs to be served from an actual web URL (http/https) that other devices can reach.
+
+Quick fix — host it for free, 2 minutes, no account needed:
+
+Go to https://app.netlify.com/drop
+Drag your utia-christmas-buzzer.html file onto the page
+Netlify gives you a live link like https://quiet-sparkle-123.netlify.app
+Open that link (not the local file) and click "Host a Game" — now the QR code will generate a real, phone-reachable URL
+Alternatives if you'd rather use something UTK-related:
+
+Upload it to any UTIA/UTK web space you already have (same place you deploy your Gutenberg blocks) and open it from there.
+Or use GitHub Pages if you have a repo.
+I'll also add a safeguard so this is obvious next time instead of silently generating a broken link — the host screen will warn you if you're on file:// before you even try to start a game. Added a guard that now catches this up front: clicking "Host a Game" while opened as a local file will pop up a clear warning explaining exactly why the QR code won't work and how to fix it (Netlify Drop or your UTK web space), instead of silently generating a broken file:/// link.
+
+Once you host it on a real URL and reopen it from there, the QR/link will work correctly for phones.
+
+UTIA ITS — Guess the Christmas Song (Buzzer Game)
+v2
+HTML/JavaScript
+
+December 7, 2026 at 11:25 AM
+add all this songs to the playlist. download the songs and …, Query 7add all this songs to the playlist.
+
+download the songs and add it to libraray. I will use Github to host the site.
+
+Jingle Bells
+2 🎄🪨 Rockin' Around the Christmas Tree
+3 🎅👶 Santa Baby
+4 ❄️☃️ Frosty the Snowman
+5 🌃🔕🌙 Silent Night
+6 🦌🔴👃 Rudolph the Red-Nosed Reindeer
+7 🎄🎁🎉 It's Beginning to Look a Lot Like Christmas
+8 ❄️⛄🌨️ Let It Snow! Let It Snow! Let It Snow!
+9 🎅🎶🎄🤴 All I Want for Christmas Is You
+10 😈🎄💚 You're a Mean One, Mr. Grinch
+11 🔔🎵🔔🎵 Carol of the Bells
+12 🏠🎄🎅 I'll Be Home for Christmas
+13 🎁🕛🎄 Last Christmas
+14 🚶❄️🌨️ Winter Wonderland
+15 🎅🎁🛷➡️🏘️ Here Comes Santa Claus
+December 7, 2026 at 11:30 AM
+
+ONEchat, Response 7
+ONEchat
+I can't download or redistribute actual copyrighted song files — that's not something I'm able to do (no audio-download capability, and also a copyright issue since these are commercial recordings). What I can do is build the playlist structure into the game with all 15 songs pre-loaded as entries — title, emoji clue, and an upload slot for each — so you just drag in your own audio clips (10 sec each) before the party and everything else (buzzer, scoring, winner) works automatically.
+
+For getting the actual audio legally, since you're hosting on GitHub (public repo = anyone can access the files), a few safe options:
+
+Trim 10-second clips from songs you've purchased (iTunes/Amazon MP3) — fine for private/internal party use, but avoid committing them to a public GitHub repo (copyright risk). Use a private repo, or host the audio files separately (e.g., a private Google Drive/OneDrive link) and just keep the HTML/game logic on GitHub.
+Use royalty-free Christmas covers (search "royalty free Christmas instrumental [song name]" on YouTube Audio Library, Pixabay Music, or Free Music Archive) — safe for a public repo.
+Record your own 10-sec hums/whistles of each tune as a fun, legally-safe twist.
+Let me wire up the playlist UI now with all 15 songs as emoji-clue entries and per-song upload slots.
+
+Now add CSS for the playlist, the playlist data/JS logic, and wire up loadAudioFile/revealAnswer/currentSongTitle state. Now replace the audio-handling JS with playlist logic: I've added the full 15-song playlist to the host dashboard (version 3). Quick note on what changed:
+
+Playlist panel: each song shows its emoji clue, an upload slot for you to drop in a trimmed ~10-sec clip, and a "Select" button (disabled until a clip is uploaded).
+Now Playing: selecting a song loads it into the player with the title hidden — click "Reveal Answer" after the round to show the title and emoji together.
+Played tracker: songs get a green "played" badge once selected, so you can see progress through the list during the party.
+Play/Stop/clip-length controls all work exactly as before, just now driven by the playlist instead of a single generic upload.
+Since you're hosting on GitHub Pages: that's a great fit — just push this HTML file to a repo, enable Pages (Settings → Pages → branch main, root), and you'll get a URL like https://yourusername.github.io/reponame/. Open that URL (not the local file) before clicking "Host a Game" so the QR/join link works for phones.
+
+One thing to flag again: do not commit actual copyrighted MP3s to a public GitHub repo — that's a copyright/DMCA risk since GitHub Pages repos are public by default (unless you pay for GitHub private Pages). Safer options:
+
+Use a private repo + GitHub Pages (needs GitHub Pro, or use Netlify/Vercel private deploy instead) for the HTML+audio together, or
+Keep audio files off GitHub — host them in a private OneDrive/Google Drive folder and just paste direct links, or simply upload the clip live during the party via the file picker (nothing ever gets committed).
+Want me to add a "skip without playing" option for songs you don't get to, or a progress counter (e.g. "Song 4 of 15") on the host screen?
+
+UTIA ITS — Guess the Christmas Song (Buzzer Game)
+v3
+HTML/JavaScript
+
+December 7, 2026 at 11:30 AM
+Can i connect my sportyfy account?, Query 8Can i connect my sportyfy account?
+December 7, 2026 at 11:32 AM
+
+ONEchat, Response 8
+ONEchat
+Short answer: not in a way that would actually work for this game.
+
+Why it's tricky:
+
+Spotify's Web Playback SDK requires a Premium account for every listener, but more importantly, it only plays audio on one device at a time through Spotify's own player — you can't easily blast a 10-second clip to a shared speaker/projector and have it trigger from your custom buzzer webpage without a lot of extra OAuth plumbing.
+Spotify killed the old 30-second preview_url snippets for most tracks a while back (API deprecation in late 2024), so the easy "fetch a short preview clip" trick mostly doesn't work anymore for new API apps.
+Even where it does work, playback happens inside Spotify's SDK/iframe, not as a raw audio file — so your custom "stop after 10 sec" / clip-start-time logic would need to fight with Spotify's player rather than just controlling an <audio> tag like now.
+OAuth setup (Spotify Developer app, client ID/secret, redirect URI, user login flow) is real work for a one-day office party and adds a login step for you as host, not the players.
+Much simpler path that still gets you there: since you already have Spotify, just play songs from the Spotify app itself (phone/laptop → speaker) for the "name that tune" part, and only use the buzzer webpage for the buzz-in race, scoring, and leaderboard — not for storing/playing the audio file itself. You'd click "Open Buzzers" on the host screen, hit play on Spotify, and the fastest phone to buzz still wins, same as now.
+
+If you want, I can rework the host dashboard so the playlist panel just lists each song title with a "mark as played" + point-award button (no audio upload needed at all), and you control actual playback manually from Spotify alongside it — that removes the copyright/upload headache entirely and is probably the cleanest setup for party day.
+
+
+December 7, 2026 at 11:32 AM
+Never mind I wiull play the song seperatly, Just develp a to…, Query 9Never mind I wiull play the song seperatly, Just develp a tool that i can host on Github and then it allows users to join and get button on there devices and then it showes the active poll on who is the top most candidate.
+
+So the flow will be. Host starts the games, Everyone scans the QR joins the game. Host plays the 1st sone on his other device for 10 secs. when the host clicks play it means the song is playing and at that point the players get the buzzer on ther devices, The first one to click shows up on the site. Host ask the name of the song to that person, Host gets 2 options, Correct, wrong. Is the host selects correct the person gets the point and if its ioncorrwect the buzzer becomes active againb for other users to click. and with every round the top 3 player show in the dashboards.
+December 7, 2026 at 11:37 AM
+
+ONEchat, Response 9
+ONEchat
+I'll rebuild this as a simpler, cleaner flow without audio/playlist handling — just the host-controlled buzzer race with Correct/Wrong adjudication and a live Top 3 leaderboard. Let me view the current full artifact first since this needs a substantial rewrite. I'll strip out the audio/playlist system (you're playing songs separately) and rebuild the host flow around: Start Round → live contender with Correct/Wrong → auto-advance to next buzz-in → Top 3 podium. Let me make these edits. Now let's replace the host dashboard HTML (Now Playing / Playlist card → Round control + Contender + Top 3) and the player buzz button area description. Now let's rewrite the JS: remove playlist logic, rework buzzer logic to track a per-player "disqualified this round" state (so Wrong re-opens to the next person), add contender tracking and podium rendering. Let me verify no leftover references to the removed playlist/audio functions remain. Reworked into the flow you described — no audio/playlist handling needed since you're playing songs separately. This is now version 4.
+
+New flow on the host dashboard:
+
+Round Control — shows the current song number; you hit "Open Buzzers" right when you start playing the song on your other device.
+Current Contender — the instant someone buzzes in, their name appears big and centered with two buttons: ✔ Correct (+1 pt) or ✘ Wrong.
+Correct → awards the point and automatically locks buzzers (round's done).
+Wrong → that person is marked out for this round, buzzers stay open, and the next person in the buzz-in queue instantly becomes the new contender — no manual re-opening needed.
+Buzz-in Queue — shows everyone who buzzed this round in order, tagged waiting / correct / wrong, so you can see who's next if the current contender gets it wrong.
+Top 3 podium — a visual gold/silver/bronze podium now sits above the full leaderboard, updating live as points are scored.
+Next Song button just resets the buzzer queue and contender for the next round — same as before.
+Player side (QR join + big BUZZ button + live score) is unchanged — it still buzzes with server-side timestamps so it's fair across devices.
+
+One thing worth doing before the party: test the "Wrong" path with 2–3 phones buzzing in quick succession to make sure the queue order feels right on your specific WiFi — Firebase's timestamp is reliable, but if your venue WiFi is congested you may see a brief delay before the next contender appears.
+
+UTIA ITS — Guess the Christmas Song (Buzzer Game)
+v4
+HTML/JavaScript
+
+December 7, 2026 at 11:37 AM
+Steps to deply on git hub, Query 10Steps to deply on git hub
+December 7, 2026 at 11:46 AM
+
+ONEchat, Response 10
+ONEchat
+Here's the full deployment path from your laptop to a working phone-scannable URL.
+
+1. Set up Firebase first (needed before deploy)
+If you haven't already:
+
+Go to console.firebase.google.com → Create a project (free, no credit card needed).
+In the project, go to Build → Realtime Database → Create Database → start in test mode.
+Go to Project Settings (gear icon) → General → Your apps → Web (</>) → register an app (nickname anything).
+Copy the firebaseConfig object it gives you.
+Open utia-christmas-buzzer.html, find FIREBASE_CONFIG near the top of the <script>, and paste your values in.
+2. Create the GitHub repo
+Go to github.com → New repository (e.g. christmas-buzzer). Public is fine (no copyrighted audio is embedded now, just code).
+Don't initialize with a README if you'll upload via drag-and-drop — simpler.
+3. Upload the file
+Easiest way (no git command line needed):
+
+Open your new repo → "Add file" → "Upload files".
+Drag in utia-christmas-buzzer.html.
+Important: rename it to index.html during upload (or rename after) — GitHub Pages serves index.html as the default page automatically.
+Commit directly to the main branch.
+4. Turn on GitHub Pages
+In the repo, go to Settings → Pages.
+Under "Build and deployment" → Source: Deploy from a branch.
+Branch: main, folder: / (root) → Save.
+Wait ~1 minute. GitHub will show your live URL, something like: https://vmandali.github.io/christmas-buzzer/
+5. Test before the party
+Open that https://...github.io/... URL on your laptop (not a local file).
+Click "Host a Game" — confirm the QR code/link shown is the github.io URL, not file:///.
+Scan the QR with your phone (or another device) to confirm it joins properly.
+Do a dry run: open buzzers, buzz from 2 phones, mark Correct/Wrong, confirm the queue and Top 3 update live.
+Updating it later
+Any time you want to change the file: go to the repo → click the file → pencil (edit) icon → paste new content → commit. GitHub Pages auto-redeploys in under a minute. (Since I'm giving you new versions here, just copy the full HTML from the artifact and paste-replace each time.)
+
+That's it — no server, no hosting cost, works as long as GitHub Pages and Firebase's free tier are up, which is effectively always.
+
+
+December 7, 2026 at 11:46 AM
+It not showing the players who have joined nor its showing b…, Query 11It not showing the players who have joined nor its showing buzzer on devices when Buzzer is oprn.
+December 7, 2026 at 11:48 AM
+
+ONEchat, Response 11
+ONEchat
+Let me check the current room-join and buzzer-state logic to find the bug. Let me add diagnostics directly into the game — the most common causes are (1) the Firebase config placeholder never got replaced, or (2) the Realtime Database security rules are blocking reads/writes silently. Right now the code doesn't surface either failure, so it just looks "broken" with no clue why. Now let me wire dbError into the actual .on()/.set()/.update() calls so real failures (like Firebase permission-denied) actually surface instead of failing silently.
+
+Now the player-side registration and buzz-press calls, which is where write permission errors would most likely hit:
+
+Now the pressBuzz write, to catch permission failures on buzzing: I've shipped version 5 with built-in diagnostics so the next time this happens, it tells you exactly what's wrong instead of silently failing.
+
+Root cause is almost certainly one of these two things:
+
+Firebase Realtime Database security rules expired or default to locked. Test-mode rules in Firebase auto-expire after 30 days and revert to .read/.write: false — which would exactly cause "players join but host never sees them, buzzer never activates" because every write/read is silently rejected.
+The databaseURL region mismatch — if your database was created in a non-us-central1 region, the SDK sometimes needs the full region-specific URL (e.g. https://PROJECT-default-rtdb.region.firebasedatabase.app) rather than the generic .firebaseio.com one. Using the wrong one causes connects to silently hang.
+What I added to the file (no setup change needed from you beyond re-deploying this version):
+
+A red banner at the top of the page if the Firebase config still has placeholder values.
+A live connection badge (bottom-right corner) showing 🟢 Live / 🔴 Offline so you can tell at a glance if a device is actually talking to Firebase.
+Error banners that now pop up with the exact Firebase error message (e.g. "permission_denied") any time a read/write fails — for joining, buzzing, hosting, or watching game state — plus a one-line fix hint pointing you to Rules.
+To fix it right now: go to Firebase Console → Realtime Database → Rules tab, and set:
+
+json
+{
+  "rules": {
+    ".read": true,
+    ".write": true
+  }
+}
+Click Publish. That's the #1 cause of "nothing shows up" for this exact symptom (joins invisible, buzzer never enables) — the player-join writes and host-read listeners are being silently rejected by stale/default rules.
+
+After updating rules, redeploy this new version to GitHub Pages and re-test: open host on laptop, join from a phone, and watch the bottom-right badge turn 🟢 on both screens before you try buzzing.
+
+UTIA ITS — Guess the Christmas Song (Buzzer Game)
+v5
+HTML/JavaScript
+
+December 7, 2026 at 11:48 AM
+const FIREBASE_CONFIG = { apiKey: "YOUR_API_KEY", authDo…, Query 12const FIREBASE_CONFIG = {
+apiKey: "YOUR_API_KEY",
+authDomain: "YOUR_PROJECT.firebaseapp.com",
+databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+projectId: "YOUR_PROJECT",
+storageBucket: "YOUR_PROJECT.appspot.com",
+messagingSenderId: "YOUR_SENDER_ID",
+appId: "YOUR_APP_ID"
+
+
+Do i just update these details
+December 7, 2026 at 11:54 AM
+
+ONEchat, Response 12
+ONEchat
+Yes — exactly that. Replace each "YOUR_..." placeholder with the matching value from your Firebase project's config.
+
+Where to get the real values: Firebase Console → your project → gear icon (⚙️) → Project settings → scroll to "Your apps" → your Web app → SDK setup and configuration → select "Config" radio button. It shows a block like:
+
+js
+const firebaseConfig = {
+  apiKey: "AIzaSyD...........",
+  authDomain: "christmas-buzzer-abc12.firebaseapp.com",
+  databaseURL: "https://christmas-buzzer-abc12-default-rtdb.firebaseio.com",
+  projectId: "christmas-buzzer-abc12",
+  storageBucket: "christmas-buzzer-abc12.appspot.com",
+  messagingSenderId: "123456789012",
+  appId: "1:123456789012:web:abcdef123456"
+};
+Copy that whole object and paste it over the FIREBASE_CONFIG block in the HTML file, keeping the variable name FIREBASE_CONFIG (not firebaseConfig) so it matches what the rest of the script expects.
+
+Two things to double check while you're there:
+
+databaseURL must exist and be correct. If you created the Realtime Database after registering the web app, this field sometimes doesn't auto-populate in the config snippet — if it's missing, go to Build → Realtime Database in the console, copy the URL shown at the top of that page, and add it manually as databaseURL.
+Also set the Rules to allow read/write (as I mentioned) — the config fix alone won't help if rules are still blocking access.
+Once updated, redeploy to GitHub Pages and check the 🟢 Live badge appears on both host and player screens — that confirms the config + rules are both correct.
+
+December 7, 2026 at 11:54 AM
+Jump to latest response
+No file chosen
+
+Type a message...
+
+Claude Sonnet 5 can make mistakes. Consider checking important information. This agent uses external data sources – learn more here(opens in new window).
+UTIA ITS — Guess the Christmas Song (Buzzer Game)
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -342,16 +697,47 @@
    ====================================================================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyARDfztIuJkf53KnUHnG3QzvjBKUs3OVQ0",
-  authDomain: "utia-guess-the-song-game.firebaseapp.com",
-  projectId: "utia-guess-the-song-game",
-  storageBucket: "utia-guess-the-song-game.firebasestorage.app",
-  messagingSenderId: "613427602059",
-  appId: "1:613427602059:web:5b6e2335b2d77bd3806a8e",
-  measurementId: "G-JJ86FRX16L"
+    authDomain: "utia-guess-the-song-game.firebaseapp.com",
+    projectId: "utia-guess-the-song-game",
+    storageBucket: "utia-guess-the-song-game.firebasestorage.app",
+    messagingSenderId: "613427602059",
+    appId: "1:613427602059:web:5b6e2335b2d77bd3806a8e",
+    measurementId: "G-JJ86FRX16L"
 };
 
 firebase.initializeApp(FIREBASE_CONFIG);
 const db = firebase.database();
+
+/* ---------------- connection / config diagnostics ---------------- */
+function showFatalBanner(msg){
+  const b = document.createElement('div');
+  b.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:9999;background:#C62828;color:#fff;' +
+    'padding:1rem;text-align:center;font-weight:700;font-size:1rem;';
+  b.innerHTML = msg;
+  document.body.prepend(b);
+}
+if(!FIREBASE_CONFIG.apiKey || FIREBASE_CONFIG.apiKey === 'YOUR_API_KEY' || FIREBASE_CONFIG.databaseURL.includes('YOUR_PROJECT')){
+  showFatalBanner('⚠️ Firebase is not configured yet — paste your real firebaseConfig values near the top of the &lt;script&gt; tag. Nothing will sync between devices until you do.');
+}
+// Surface permission-denied / connectivity errors instead of failing silently
+const connBadge = document.createElement('div');
+connBadge.id = 'connBadge';
+connBadge.style.cssText = 'position:fixed;bottom:8px;right:8px;z-index:9999;font-size:.75rem;' +
+  'padding:.3rem .6rem;border-radius:8px;background:rgba(0,0,0,.5);color:#fff;';
+connBadge.textContent = 'Connecting…';
+document.addEventListener('DOMContentLoaded', () => document.body.appendChild(connBadge));
+db.ref('.info/connected').on('value', snap => {
+  const el = document.getElementById('connBadge') || connBadge;
+  if(snap.val() === true){ el.textContent = '🟢 Live'; el.style.background = 'rgba(30,142,62,.7)'; }
+  else { el.textContent = '🔴 Offline/Connecting'; el.style.background = 'rgba(198,40,40,.7)'; }
+});
+function dbError(context){
+  return (err) => {
+    console.error('[Firebase error] ' + context, err);
+    showFatalBanner('⚠️ Firebase error in "' + context + '": ' + err.message +
+      '<br>Most common fix: open Firebase Console → Realtime Database → Rules, and set both .read and .write to true, then Publish.');
+  };
+}
 
 /* ---------------- shared helpers ---------------- */
 const qs = new URLSearchParams(location.search);
@@ -390,7 +776,7 @@ function startHost(){
   ROOM = genRoomCode();
   db.ref('games/' + ROOM).set({
     status: 'lobby', round: 0, buzzOpen: false, createdAt: Date.now()
-  });
+  }).catch(dbError('creating game room'));
   hide('landing'); show('hostView');
   document.getElementById('roomCodeDisplay').textContent = ROOM;
   const joinUrl = location.origin + location.pathname + '?view=player&room=' + ROOM;
@@ -409,7 +795,7 @@ function listenLobby(){
     document.getElementById('playerCountLobby').textContent = names.length;
     document.getElementById('lobbyPlayerList').innerHTML =
       names.map(n => `<span class="player-chip">🙋 ${escapeHtml(n)}</span>`).join('') || '<em>Waiting for players...</em>';
-  });
+  }, dbError('listening for players (lobby)'));
 }
 
 function beginGame(){
@@ -443,12 +829,12 @@ function nextRound(){
 }
 
 function listenBuzzes(){
-  db.ref('games/' + ROOM + '/round').on('value', snap => { currentRound = snap.val() || 0; });
+  db.ref('games/' + ROOM + '/round').on('value', snap => { currentRound = snap.val() || 0; }, dbError('listening for round'));
   db.ref('games/' + ROOM + '/buzzes').on('value', snap => {
     const all = snap.val() || {};
     const roundBuzzes = all[currentRound] || {};
     renderBuzzOrder(roundBuzzes);
-  });
+  }, dbError('listening for buzzes'));
 }
 
 function renderBuzzOrder(roundBuzzes){
@@ -592,10 +978,13 @@ function registerPlayer(){
   const ref = db.ref('games/' + ROOM + '/players').push();
   myPlayerId = ref.key;
   localStorage.setItem('xmas_player_id_' + ROOM, myPlayerId);
-  ref.set({ name, score: 0, joinedAt: Date.now() });
-  hide('joinCard'); show('playerWaiting');
-  document.getElementById('playerNameLabel').textContent = name;
-  watchGameAsPlayer();
+  ref.set({ name, score: 0, joinedAt: Date.now() })
+    .then(() => {
+      hide('joinCard'); show('playerWaiting');
+      document.getElementById('playerNameLabel').textContent = name;
+      watchGameAsPlayer();
+    })
+    .catch(dbError('registering player'));
 }
 
 function watchGameAsPlayer(){
@@ -627,11 +1016,11 @@ function watchGameAsPlayer(){
       document.getElementById('playerStatusMsg').textContent = 'Get ready for the next song...';
       buzzBtn.disabled = true; buzzBtn.classList.remove('buzzed'); buzzBtn.textContent = 'WAIT';
     }
-  });
+  }, dbError('watching game state (player)'));
 
   db.ref('games/' + ROOM + '/players/' + myPlayerId + '/score').on('value', snap => {
     document.getElementById('myScore').textContent = snap.val() || 0;
-  });
+  }, dbError('watching score (player)'));
 }
 
 function checkIfAlreadyBuzzed(g){
@@ -653,8 +1042,8 @@ function pressBuzz(){
     db.ref('games/' + ROOM + '/buzzes/' + currentRound + '/' + myPlayerId).set({
       name: snap.val(),
       serverTime: firebase.database.ServerValue.TIMESTAMP
-    });
-  });
+    }).catch(dbError('sending buzz'));
+  }).catch(dbError('reading player name'));
 }
 
 function escapeHtml(str){
@@ -668,3 +1057,4 @@ if(ROLE === 'player' && ROOM){
 </script>
 </body>
 </html>
+nebulaONE logoPowered by cloudforce
