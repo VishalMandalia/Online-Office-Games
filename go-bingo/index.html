@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>UTIA ITS Office Bingo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root{
+    --ut-orange:#FF8200;
+    --ut-orange-dark:#CF6A00;
+    --ut-orange-text:#A34E00; /* darker orange, meets 4.5:1 on white */
+    --ut-orange-tint:#FFC46B; /* light gold, meets contrast on dark gray */
+    --smokey:#58595B;
+    --smokey-dark:#333d47;
+    --white:#FFFFFF;
+    --valley:#F1F0EB;
+  }
+  *{box-sizing:border-box;}
+  html, body{height:100%;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', Tahoma, Arial, sans-serif;
+    background:linear-gradient(135deg, var(--smokey-dark), var(--smokey) 70%);
+    height:100vh;
+    overflow:hidden;
+    color:var(--smokey-dark);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:1.5vh 20px;
+  }
+  header{
+    text-align:center;
+    color:var(--white);
+    margin-bottom:0.5vh;
+    flex:0 0 auto;
+  }
+  header h1{
+    margin:0;
+    font-size:clamp(1.1rem, 2.6vh, 2.2rem);
+    letter-spacing:1px;
+  }
+  header h1 span{color:var(--ut-orange-tint);}
+  header p{
+    margin:4px 0 0;
+    color:#eee;
+    font-size:clamp(0.75rem, 1.5vh, 0.95rem);
+  }
+  a:focus-visible, button:focus-visible, .cell:focus-visible{
+    outline:3px solid var(--ut-orange-text);
+    outline-offset:2px;
+  }
+  .sr-only{
+    position:absolute;
+    width:1px; height:1px;
+    padding:0; margin:-1px;
+    overflow:hidden;
+    clip:rect(0,0,0,0);
+    white-space:nowrap;
+    border:0;
+  }
+  .main{
+    display:flex;
+    flex-wrap:nowrap;
+    gap:20px;
+    width:100%;
+    max-width:1400px;
+    justify-content:center;
+    margin-top:1vh;
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .panel{
+    background:var(--white);
+    border-radius:16px;
+    padding:1.5vh 20px;
+    box-shadow:0 10px 25px rgba(0,0,0,0.25);
+    min-height:0;
+    overflow:hidden;
+  }
+  .draw-panel{
+    flex:0 0 400px;
+    text-align:center;
+    display:flex;
+    flex-direction:column;
+  }
+  .ball{
+    width:min(22vh, 160px);
+    height:min(22vh, 160px);
+    margin:0 auto 1.2vh;
+    border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffb15c, var(--ut-orange) 60%, var(--ut-orange-dark));
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:clamp(1.6rem, 4.5vh, 3.2rem);
+    font-weight:bold;
+    color:var(--smokey-dark);
+    box-shadow:inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 14px rgba(0,0,0,0.3);
+    transition:transform 0.25s ease;
+    flex:0 0 auto;
+  }
+  .ball.pop{transform:scale(1.12);}
+  .letter-tag{
+    font-size:1.1rem;
+    font-weight:700;
+    color:var(--ut-orange-text);
+    letter-spacing:2px;
+    display: none;
+  }
+  button{
+    font-size:1rem;
+    font-weight:600;
+    padding:12px 18px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    margin:6px 4px 0;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  button:active{transform:scale(0.96);}
+  #drawBtn{
+    background:var(--ut-orange);
+    color:var(--smokey-dark);
+    width:100%;
+    padding:14px;
+    font-size:1.15rem;
+    font-weight:700;
+  }
+  #drawBtn:hover, #drawBtn:focus-visible{background:var(--smokey-dark); color:var(--white);}
+  #drawBtn:disabled{background:#ccc; color:#555; cursor:not-allowed;}
+  .secondary-btns{display:flex; gap:8px; justify-content:center; flex-wrap:wrap;}
+  #resetBtn{background:var(--smokey); color:var(--white);}
+  #resetBtn:hover{background:var(--smokey-dark);}
+  #undoBtn{background:var(--valley); color:var(--smokey-dark); border:1px solid #999;}
+  #undoBtn:hover{background:#e3e2da;}
+  .stats{
+    margin-top:1vh;
+    font-size:0.9rem;
+    color:var(--smokey);
+    flex:0 0 auto;
+  }
+  .board-panel{
+    flex:1 1 560px;
+    max-width:620px;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+  }
+  .board-title{
+    text-align:center;
+    font-weight:700;
+    color:var(--ut-orange-text);
+    margin:0 0 1vh;
+    font-size:clamp(0.85rem, 2vh, 1.1rem);
+    flex:0 0 auto;
+  }
+  .bingo-grid{
+    display:grid;
+    grid-template-columns:repeat(5, 1fr);
+    grid-template-rows:auto repeat(15, 1fr);
+    gap:min(0.6vh, 6px);
+    flex:1 1 auto;
+    min-height:0;
+  }
+  .col-header{
+    text-align:center;
+    font-weight:800;
+    font-size:clamp(0.9rem, 2.2vh, 1.3rem);
+    color:var(--white);
+    background:var(--smokey);
+    border-radius:6px;
+    padding:0.5vh 0;
+  }
+  .cell{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:600;
+    border-radius:6px;
+    background:var(--valley);
+    color:var(--smokey-dark);
+    font-size:clamp(0.65rem, 1.6vh, 0.95rem);
+    border:1px solid #e0dfd8;
+    transition:background .2s ease, color .2s ease, transform .2s ease;
+    min-height:0;
+    min-width:0;
+  }
+  .cell.drawn{
+    background:var(--ut-orange);
+    color:var(--smokey-dark);
+    font-weight:800;
+    transform:scale(1.03);
+    border-color:var(--ut-orange-text);
+  }
+  .history{
+    margin-top:1vh;
+    flex:1 1 auto;
+    min-height:0;
+    display:flex;
+    flex-direction:column;
+  }
+  .history h3{
+    margin:0 0 6px;
+    color:var(--ut-orange-text);
+    font-size:0.9rem;
+    flex:0 0 auto;
+  }
+  .history-list{
+    display:flex;
+    flex-wrap:wrap;
+    align-content:flex-start;
+    gap:6px;
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+  }
+  .history-chip{
+    background:var(--smokey);
+    color:var(--white);
+    border-radius:20px;
+    padding:4px 10px;
+    font-size:0.85rem;
+    font-weight:600;
+  }
+  .pattern-block{margin:0 0 1.2vh; display:flex; flex-direction:column; align-items:center; flex:0 0 auto;}
+  .pattern-options{display:flex; flex-wrap:wrap; gap:4px; justify-content:center; margin:0 0 0.8vh; flex:0 0 auto;}
+  .pattern-opt{
+    margin:0; padding:4px 8px; font-size:0.75rem;
+    background:var(--valley); color:var(--smokey-dark); border:1px solid #999;
+  }
+  .pattern-opt:hover{background:#e3e2da;}
+  .pattern-opt[aria-pressed="true"]{background:var(--ut-orange); border-color:var(--ut-orange-text); color:var(--smokey-dark);}
+  .pattern-title{
+    text-align:center; font-weight:700; color:var(--ut-orange-text);
+    margin:0 0 0.6vh; font-size:clamp(0.8rem, 2vh, 1rem); flex:0 0 auto;
+  }
+  .pattern-grid{
+    display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;
+    width:min(100%, 15vh, 130px); aspect-ratio:1/1; flex:0 0 auto;
+  }
+  .pcell{background:var(--valley); border:1px solid #e0dfd8; border-radius:6px;}
+  .pcell.on{background:var(--ut-orange); border-color:var(--ut-orange-text);}
+  .pattern-note{margin:0.6vh 0 0; font-size:0.7rem; color:var(--smokey); text-align:center;}
+  footer{
+    margin-top:0.8vh;
+    color:#f0f0f0;
+    font-size:0.75rem;
+    text-align:center;
+    flex:0 0 auto;
+  }
+  @media (max-width:700px){
+    body{height:auto; min-height:100vh; overflow:auto;}
+    .main{flex-wrap:wrap; flex:0 0 auto;}
+    .draw-panel{flex:0 0 auto; width:100%; max-width:360px;}
+    .board-panel{flex:0 0 auto; width:100%;}
+    .bingo-grid{grid-template-rows:auto repeat(15, minmax(28px, 1fr));}
+    .cell, .col-header{font-size:0.8rem;}
+    .ball{width:120px;height:120px;font-size:2.2rem;}
+    header h1{font-size:1.4rem;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>UTIA <span>ITS</span> Office Bingo</h1>
+  <p>Number Generator &bull; Volunteer Edition</p>
+</header>
+
+<div class="main">
+  <div class="panel draw-panel">
+    <div class="pattern-block">
+    <div class="pattern-options" role="group" aria-label="Select bingo pattern">
+      <button class="pattern-opt" aria-pressed="true" data-pattern="x">1) X</button>
+      <button class="pattern-opt" aria-pressed="false" data-pattern="t">2) T</button>
+      <button class="pattern-opt" aria-pressed="false" data-pattern="ut">3) UT</button>
+      <button class="pattern-opt" aria-pressed="false" data-pattern="full">4) Full Board</button>
+      <button class="pattern-opt" aria-pressed="false" data-pattern="diamond">5) Diamond</button>
+    </div>
+    <div class="pattern-title" id="patternTitle">X Pattern</div>
+    <div class="pattern-grid" id="patternGrid" role="img" aria-label="Pattern preview"></div>
+    <p class="pattern-note">Orange squares are the spots needed to win.</p>
+    </div>
+    <div class="letter-tag hidden" id="letterTag">&nbsp;</div>
+    <div class="ball" id="ball" role="status" aria-live="polite">--</div>
+    <span class="sr-only" id="srAnnounce" aria-live="polite"></span>
+    <button id="drawBtn">Draw Number</button>
+    <div class="secondary-btns">
+      <button id="undoBtn">Undo Last</button>
+      <button id="resetBtn">Reset Game</button>
+    </div>
+    <div class="stats">
+      <div><strong id="drawnCount">0</strong> of 75 drawn</div>
+    </div>
+    <div class="history">
+      <h3>Recently Drawn</h3>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="panel board-panel">
+    <div class="board-title">Called Numbers Board</div>
+    <div class="bingo-grid" id="bingoGrid">
+      <div class="col-header">B</div>
+      <div class="col-header">I</div>
+      <div class="col-header">N</div>
+      <div class="col-header">G</div>
+      <div class="col-header">O</div>
+    </div>
+  </div>
+</div>
+
+<footer>UTIA Information Technology Services &bull; Office Bingo Tool</footer>
+
+<script>
+  const totalNumbers = 75;
+  let remaining = [];
+  let drawnOrder = [];
+
+  const ball = document.getElementById('ball');
+  const letterTag = document.getElementById('letterTag');
+  const drawBtn = document.getElementById('drawBtn');
+  const undoBtn = document.getElementById('undoBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const drawnCount = document.getElementById('drawnCount');
+  const historyList = document.getElementById('historyList');
+  const bingoGrid = document.getElementById('bingoGrid');
+
+  function letterFor(n){
+    if(n<=15) return 'B';
+    if(n<=30) return 'I';
+    if(n<=45) return 'N';
+    if(n<=60) return 'G';
+    return 'O';
+  }
+
+  function buildGrid(){
+    // remove existing cells (keep 5 headers)
+    const headers = Array.from(bingoGrid.children).slice(0,5);
+    bingoGrid.innerHTML = '';
+    headers.forEach(h=>bingoGrid.appendChild(h));
+    // columns: B 1-15, I 16-30, N 31-45, G 46-60, O 61-75, filled row by row
+    for(let row=0; row<15; row++){
+      for(let col=0; col<5; col++){
+        const num = col*15 + row + 1;
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.id = 'cell-' + num;
+        cell.textContent = num;
+        bingoGrid.appendChild(cell);
+      }
+    }
+  }
+
+  function resetGame(){
+    remaining = Array.from({length: totalNumbers}, (_, i) => i + 1);
+    drawnOrder = [];
+    ball.textContent = '--';
+    letterTag.innerHTML = '&nbsp;';
+    drawnCount.textContent = '0';
+    historyList.innerHTML = '';
+    drawBtn.disabled = false;
+    buildGrid();
+  }
+
+  function updateHistory(){
+    historyList.innerHTML = '';
+    drawnOrder.slice().reverse().slice(0,75).forEach(n=>{
+      const chip = document.createElement('div');
+      chip.className = 'history-chip';
+      chip.textContent = letterFor(n) + n;
+      historyList.appendChild(chip);
+    });
+  }
+
+  function drawNumber(){
+    if(remaining.length === 0) return;
+    const idx = Math.floor(Math.random() * remaining.length);
+    const num = remaining.splice(idx, 1)[0];
+    drawnOrder.push(num);
+
+    const letter = letterFor(num);
+    letterTag.textContent = letter;
+    ball.textContent = letter + num;
+    ball.classList.remove('pop');
+    void ball.offsetWidth;
+    ball.classList.add('pop');
+
+    const cell = document.getElementById('cell-' + num);
+    if(cell) cell.classList.add('drawn');
+
+    drawnCount.textContent = drawnOrder.length;
+    updateHistory();
+
+    if(remaining.length === 0){
+      drawBtn.disabled = true;
+      drawBtn.textContent = 'All Numbers Drawn';
+    }
+  }
+
+  function undoLast(){
+    if(drawnOrder.length === 0) return;
+    const num = drawnOrder.pop();
+    remaining.push(num);
+    const cell = document.getElementById('cell-' + num);
+    if(cell) cell.classList.remove('drawn');
+    drawnCount.textContent = drawnOrder.length;
+    drawBtn.disabled = false;
+    drawBtn.textContent = 'Draw Number';
+
+    if(drawnOrder.length > 0){
+      const prev = drawnOrder[drawnOrder.length - 1];
+      letterTag.textContent = letterFor(prev);
+      ball.textContent = letterFor(prev) + prev;
+    } else {
+      letterTag.innerHTML = '&nbsp;';
+      ball.textContent = '--';
+    }
+    updateHistory();
+  }
+
+  drawBtn.addEventListener('click', drawNumber);
+  undoBtn.addEventListener('click', undoLast);
+  resetBtn.addEventListener('click', ()=>{
+    if(confirm('Reset the bingo game? This clears all drawn numbers.')) resetGame();
+  });
+
+  const PATTERNS = {
+    x:       {name:'X', test:(r,c)=> r===c || r+c===4},
+    t:       {name:'T', test:(r,c)=> r===0 || c===2},
+    ut:      {name:'UT', test:(r,c)=> r===0 || r===4 || c===0 || c===2 || c===4},
+    full:    {name:'Full Board', test:()=> true},
+    diamond: {name:'Diamond', test:(r,c)=> Math.abs(r-2)+Math.abs(c-2)<=2}
+  };
+  const patternGrid = document.getElementById('patternGrid');
+  const patternTitle = document.getElementById('patternTitle');
+
+  function renderPattern(key){
+    const p = PATTERNS[key];
+    patternGrid.innerHTML = '';
+    for(let r=0; r<5; r++){
+      for(let c=0; c<5; c++){
+        const cell = document.createElement('div');
+        cell.className = 'pcell' + (p.test(r,c) ? ' on' : '');
+        patternGrid.appendChild(cell);
+      }
+    }
+    patternTitle.textContent = p.name + ' Pattern';
+    document.querySelectorAll('.pattern-opt').forEach(b=>{
+      b.setAttribute('aria-pressed', b.dataset.pattern === key ? 'true' : 'false');
+    });
+  }
+
+  document.querySelectorAll('.pattern-opt').forEach(b=>{
+    b.addEventListener('click', ()=> renderPattern(b.dataset.pattern));
+  });
+
+  renderPattern('x');
+  resetGame();
+</script>
+
+</body>
+</html>
